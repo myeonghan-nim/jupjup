@@ -18,6 +18,14 @@ main에 푸시되면 `fix:`는 patch, `feat:`는 minor, `feat!:`처럼 `!`가 �
 
 One line `<type>: <message>` + `Co-Authored-By` trailer only. No body, no other footers; breaking change = `<type>!:`. Conventional Commits types; message in English, lowercase, imperative, readable without session context (no `R1`, `Phase 2`).
 
+## 보고와 문서
+
+Report style: complete natural Korean sentences with tables and `-` lists; no walls of prose, no semicolon-chained or chopped fragments, no em dash, no Hanja shorthand (比). Only what matters, short. This holds for documents written into a repo (decision records, READMEs) too: state the decision, the numbers that decide it and the caveats once, and leave detail to the evidence file it cites.
+
+## 주석
+
+Comments: comment only what the code cannot show (reason, invariant, decision reference, risk). Never restate the code, repeat one sentence at several call sites, or state the same thing in two places. Before committing, list the added comment and docstring lines from the staged diff and delete those that fail this.
+
 ## 코딩 원칙
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
