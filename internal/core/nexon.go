@@ -40,7 +40,6 @@ func KeyStage(apiKey string) Stage {
 	return StageDev
 }
 
-// Client는 넥슨 Open API 클라이언트다.
 type Client struct {
 	APIKey  string
 	BaseURL string

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// IsBargain은 특가 조건(최저가 ≤ 차순위가의 percent%)을 정수 연산으로 판정한다.
+// 정확히 percent%인 경계값이 부동소수점 오차로 빠지지 않도록 정수로 비교한다.
 func IsBargain(lowest, next, percent int64) bool {
 	return lowest*100 <= next*percent
 }
@@ -23,19 +23,18 @@ func PollInterval(seconds, itemCount, perDay int) time.Duration {
 	return time.Duration(seconds) * time.Second
 }
 
-// Fetcher는 아이템의 (최저가, 차순위가)를 가져온다. *Client가 구현한다.
 type Fetcher interface {
 	FetchLowestTwo(ctx context.Context, keyword string) (lowest, next int64, err error)
 }
 
-// Monitor는 주기적으로 가격을 조회하고 중복 없이 알림을 발생시킨다.
-// 콜백은 모두 Run 고루틴에서 호출된다 — UI 갱신은 호출자가 fyne.Do로 감쌀 것.
+// 콜백은 모두 Run 고루틴에서 호출된다. UI 갱신은 호출자가 fyne.Do로 감쌀 것.
+// Items, Interval, Threshold는 매 사이클 다시 호출되므로 변경이 재시작 없이 다음 사이클부터 반영된다.
 type Monitor struct {
 	Fetch       Fetcher
-	Items       func() []string      // 매 사이클 호출 (GUI 편집은 다음 사이클부터 반영)
-	Interval    func() time.Duration // 매 사이클 호출 (설정 변경 즉시 반영)
-	Gap         time.Duration        // 한 사이클 안의 요청 사이 대기 (초당 한도 보호)
-	Threshold   func() int64         // 특가 기준 % — 매 사이클 호출
+	Items       func() []string
+	Interval    func() time.Duration
+	Gap         time.Duration // 한 사이클 안의 요청 사이 대기 (초당 한도 보호)
+	Threshold   func() int64  // 특가 기준 %
 	OnLog       func(msg string)
 	OnAlert     func(item string, next, lowest int64)
 	OnAuthError func() // 401/403 — 호출자가 감시를 중단해야 한다

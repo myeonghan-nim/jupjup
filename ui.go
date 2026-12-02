@@ -42,7 +42,7 @@ type ui struct {
 	logLabel *widget.Label
 	logView  *container.Scroll
 	logLines []string
-	items    []string
+	items    []string // 감시 고루틴도 Preferences로 이 배열을 읽는다. 제자리 수정 금지, 바꿀 때는 새 배열을 만든다
 
 	cancel context.CancelFunc // nil이면 감시 중지 상태
 }
@@ -155,7 +155,6 @@ func (u *ui) startMonitoring() {
 	mon := &core.Monitor{
 		Fetch: core.NewClient(key),
 		Items: func() []string {
-			// 방어 복사 — Preferences에 저장된 슬라이스는 UI 스레드와 공유된다
 			return append([]string(nil), u.app.Preferences().StringListWithFallback(prefItems, nil)...)
 		},
 		Interval: func() time.Duration { return u.pollInterval(stage) },
@@ -187,7 +186,6 @@ func (u *ui) startMonitoring() {
 	u.appendLog("가격 감시 시작 (" + stage.Name + " 키, 주기 " + strconv.Itoa(int(u.pollInterval(stage)/time.Second)) + "초, 특가 기준 " + strconv.Itoa(u.app.Preferences().IntWithFallback(prefBargain, defaultBargain)) + "%)")
 }
 
-// pollInterval은 설정된 주기를, 미지정(0)이면 아이템 수와 키 단계의 일일 한도에 맞춘 자동 주기를 돌려준다.
 // 감시 고루틴에서도 매 사이클 호출된다.
 func (u *ui) pollInterval(stage core.Stage) time.Duration {
 	p := u.app.Preferences()
@@ -211,7 +209,6 @@ func (u *ui) addItem(name string) {
 		dialog.ShowError(err, u.win)
 		return
 	}
-	// Preferences에 게시된 배열은 감시 고루틴도 읽는다 — 제자리 수정 금지, 항상 새 배열
 	items := make([]string, 0, len(u.items)+1)
 	items = append(items, u.items...)
 	u.items = append(items, name)
@@ -221,7 +218,7 @@ func (u *ui) addItem(name string) {
 }
 
 func (u *ui) removeItem(name string) {
-	kept := make([]string, 0, len(u.items)) // 공유 배열 제자리 수정 금지 (데이터 레이스 방지)
+	kept := make([]string, 0, len(u.items))
 	for _, it := range u.items {
 		if it != name {
 			kept = append(kept, it)
@@ -233,7 +230,6 @@ func (u *ui) removeItem(name string) {
 	u.appendLog(name + " 제거됨")
 }
 
-// restartIfRunning은 설정 저장 후 새 키/주기를 반영한다.
 func (u *ui) restartIfRunning() {
 	if u.cancel != nil {
 		u.stopMonitoring()
@@ -256,7 +252,7 @@ func (u *ui) showSettings(startAfterSave bool) {
 	// Validator가 저장 버튼을 막는다 — 폼 다이얼로그는 콜백 전에 닫히므로 사후 검증으로는 늦다
 	intervalEntry.Validator = func(s string) error {
 		if strings.TrimSpace(s) == "" {
-			return nil // 미지정 → 자동
+			return nil
 		}
 		n, err := strconv.Atoi(strings.TrimSpace(s))
 		if err != nil || n < 1 {
@@ -324,7 +320,7 @@ func (u *ui) showSettings(startAfterSave bool) {
 
 func (u *ui) appendLog(msg string) {
 	line := time.Now().Format("15:04:05") + " " + msg
-	log.Println(msg) // 파일 로그
+	log.Println(msg)
 	u.logLines = append(u.logLines, line)
 	if len(u.logLines) > maxLogLines {
 		u.logLines = u.logLines[len(u.logLines)-maxLogLines:]
