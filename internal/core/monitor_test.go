@@ -29,7 +29,6 @@ func TestIsBargain(t *testing.T) {
 	}
 }
 
-// fakeFetcher는 호출마다 미리 정한 가격을 차례로 돌려준다.
 type fakeFetcher struct {
 	seq [][2]int64
 	i   int
@@ -62,13 +61,12 @@ func newTestMonitor(f Fetcher) (*Monitor, *[]string) {
 }
 
 func TestMonitorDedup(t *testing.T) {
-	// 사이클: 특가(100) → 같은 가격 유지 → 가격 변동(90) → 특가 해제 → 같은 가격 재등장(90)
+	// 사이클: 특가(100, 알림) → 같은 가격 유지 → 가격 변동(90, 알림) → 특가 해제 → 같은 가격 재등장(90, 알림)
 	f := &fakeFetcher{seq: [][2]int64{{100, 45000}, {100, 45000}, {90, 45000}, {40000, 45000}, {90, 45000}}}
 	m, alerts := newTestMonitor(f)
 	for i := 0; i < 5; i++ {
 		m.cycle(context.Background())
 	}
-	// 기대: 1번째(신규), 3번째(가격 변동), 5번째(해제 후 재등장) = 총 3회
 	if len(*alerts) != 3 {
 		t.Errorf("알림 %d회, want 3회: %v", len(*alerts), *alerts)
 	}
