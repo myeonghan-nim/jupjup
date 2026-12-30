@@ -169,7 +169,7 @@ docker run --rm -v "$PWD":/app -w /app \
 main 브랜치에 푸시되면 GitHub Actions가:
 
 1. 테스트 실행
-2. [conventional commit](https://www.conventionalcommits.org/) 메시지로 semver 태그 생성 (`fix:` → patch, `feat:` → minor, `feat!:`처럼 `!` 표기 → major). `docs:`와 `chore:`는 릴리스를 만들지 않습니다.
+2. [conventional commit](https://www.conventionalcommits.org/) 메시지로 semver 태그 생성 (`fix:`와 `perf:` → patch, `feat:` → minor, `feat!:`처럼 `!` 표기 → major). `docs:`와 `chore:`는 릴리스를 만들지 않습니다.
 3. Windows exe 빌드 후 SHA-256 체크섬과 함께 GitHub Release에 첨부
 
 PR에는 테스트+빌드 검증(ci.yml)이 돌아갑니다.
